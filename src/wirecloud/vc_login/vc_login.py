@@ -158,15 +158,20 @@ class VCLogin:
             logging.warning("Payload is not a verifiableCredential type")
             return VCPayload(None, refresh_token=refresh_token)
 
+        # `type` may be a single string (W3C JWT VC) or a list (SD-JWT VC / W3C VC
+        # serialized as JSON-LD with a `type` array). Normalize to a list before
+        # checking membership so both shapes are accepted.
+        vc_types = vc['type'] if isinstance(vc['type'], list) else [vc['type']]
+
         # Check for specific credential type and extract fields
-        if vc['type'] == credential_Type:
-            logging.info(f"VC is type {credential_Type}. Extracting subject claims.")
+        if credential_Type in vc_types:
+            logging.info(f"VC contains type {credential_Type}. Extracting subject claims.")
             subject = vc['credentialSubject']
             return VCPayload(
                 subject.get('email'),
                 first_name=subject.get('firstName', ''),
                 last_name=subject.get('lastName', ''),
-                type=vc['type'],
+                type=credential_Type,
                 roles=subject.get('roles'))
         else:
             logging.warning(f"Not supported VC type: {vc['type']}")
